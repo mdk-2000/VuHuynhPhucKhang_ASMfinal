@@ -130,6 +130,8 @@
                             </dependency>
                         </dependencies>
                         <configuration>
+                            <failIfNoTests>true</failIfNoTests>
+                            <reportsDirectory>${project.build.directory}/surefire-reports/junit</reportsDirectory>
                             <includes>
                                 <include>**/junit/**/*Test*.java</include>
                             </includes>
@@ -156,6 +158,8 @@
                             </dependency>
                         </dependencies>
                         <configuration>
+                            <failIfNoTests>true</failIfNoTests>
+                            <reportsDirectory>${project.build.directory}/surefire-reports/testng</reportsDirectory>
                             <suiteXmlFiles>
                                 <suiteXmlFile>${testng.suite}</suiteXmlFile>
                             </suiteXmlFiles>
@@ -193,6 +197,8 @@
                             </dependency>
                         </dependencies>
                         <configuration>
+                            <failIfNoTests>true</failIfNoTests>
+                            <reportsDirectory>${project.build.directory}/surefire-reports/testng-smoke</reportsDirectory>
                             <suiteXmlFiles combine.self="override"/>
                             <includes>
                                 <include>**/testng/**/*Test*.java</include>
@@ -225,16 +231,12 @@
                                 <artifactId>surefire-junit-platform</artifactId>
                                 <version>3.5.2</version>
                             </dependency>
-                            <dependency>
-                                <groupId>org.apache.maven.surefire</groupId>
-                                <artifactId>surefire-testng</artifactId>
-                                <version>3.5.2</version>
-                            </dependency>
                         </dependencies>
                         <configuration>
+                            <failIfNoTests>true</failIfNoTests>
+                            <reportsDirectory>${project.build.directory}/surefire-reports/selenium</reportsDirectory>
                             <includes>
                                 <include>**/selenium/**/*Test*.java</include>
-                                <include>**/selenium/**/*TestNG.java</include>
                             </includes>
                         </configuration>
                     </plugin>

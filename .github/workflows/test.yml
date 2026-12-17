@@ -1,0 +1,79 @@
+name: Clinic Schedule Mini Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Test suite
+        type: choice
+        default: smoke
+        options:
+          - smoke
+          - junit
+          - testng
+          - selenium
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ inputs.suite || 'smoke' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SUITE: ${{ inputs.suite || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Start the web app and check readiness
+        if: env.SUITE == 'selenium'
+        run: |
+          mvn -B -ntp compile dependency:build-classpath \
+            -DincludeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
+          java -cp "target/classes:$(cat target/runtime-classpath.txt)" \
+            com.demo.AppServer > target/app-server.log 2>&1 &
+          echo "$!" > target/app-server.pid
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://localhost:8080/login -o target/login-readiness.html \
+              && grep -q 'id="login-form"' target/login-readiness.html; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat target/app-server.log
+          exit 1
+
+      - name: Run tests
+        run: |
+          case "$SUITE" in
+            smoke) mvn -B -ntp test -Ptestng -Dgroups=smoke ;;
+            selenium) mvn -B -ntp test -Pselenium -Dheadless=true ;;
+            *) mvn -B -ntp test "-P$SUITE" ;;
+          esac
+
+      - name: Upload reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clinic-${{ env.SUITE }}-report
+          path: |
+            target/surefire-reports/
+            target/extent-reports/
+            target/screenshots/
+            target/app-server.log
+          if-no-files-found: error
+
+      - name: Stop web app
+        if: always() && env.SUITE == 'selenium'
+        run: |
+          if [ -f target/app-server.pid ]; then
+            kill "$(cat target/app-server.pid)" 2>/dev/null || true
+          fi
